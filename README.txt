@@ -1,0 +1,1 @@
+Open index.html in a browser. Keep assets beside it. Upload the contents of this folder to a static host such as GitHub Pages. No payment processing or backend. Prices use illustrative R18/USD; verify prices, product availability and cover rights before publishing.
