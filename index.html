@@ -797,6 +797,7 @@ const books = [
     "image": "assets/books/lantern.webp",
     "url": "https://tayyib7.gumroad.com/l/srpwlg",
     "cents": 499,
+    "lulu": "https://www.lulu.com/shop/tayyib-marshall/noor-qalam-the-lost-little-lantern/paperback/product-84gjrk4.html",
     "asin": "B0HV472GNH",
     "pb": 1299,
     "kindle": "B0HV4GY1MK",
@@ -844,6 +845,7 @@ const books = [
     "image": "assets/books/garden.webp",
     "url": "https://tayyib7.gumroad.com/l/omldfk",
     "cents": 499,
+    "lulu": "https://www.lulu.com/shop/tayyib-marshall/noor-qalam-the-secret-garden/paperback/product-w4nqrvv.html",
     "asin": "B0HV5CRZC4",
     "pb": 1299,
     "kindle": "B0HV5L1SFL",
@@ -1255,8 +1257,9 @@ function links(b) {
   return '<div class="offers">'+
     row(b.url,b.includes?'Buy bundle':'Buy PDF',b.cents,'Gumroad')+
     (b.pb? row('https://www.amazon.com/dp/'+b.asin,'Paperback',b.pb,'Amazon'):'')+
+    (b.lulu?row(b.lulu,'Lulu story + activity paperback',999,'Lulu'):'')+
     (b.k?row('https://www.amazon.com/dp/'+b.kindle,'Kindle',b.k,'Amazon'):'')+
-    '<div class="stores">'+(b.pb?'PDF on Gumroad · Other formats on Amazon':'Digital download on Gumroad')+'</div></div>';
+    '<div class="stores">'+(b.pb?'PDF on Gumroad · Paperback and Kindle on Amazon'+(b.lulu?' · Combined edition on Lulu':''):'Digital download on Gumroad')+'</div></div>';
 }
 function card(b) {
   const name = escapeText(b.title), preview = b.preview || b.includes,
