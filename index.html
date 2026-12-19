@@ -1279,7 +1279,7 @@ function card(b) {
     (b.status!=='Available'?'<span class="status">'+b.status+'</span>':'')+
     '<p>'+escapeText(b.desc)+'</p><div class="actions">'+
     (preview?'<button type="button" class="read" '+label+'>'+sampleIcon+(b.includes?'Preview the books':b.status==='Coming soon'?'Sneak peek':'Free preview')+'</button>':'')+
-    links(b)+'</div></div></article>';
+    links(b)+(b.id==='zayd'?'<a class="btn outline" href="https://www.indiefiction.com/books/captain-zayd-the-lost-treasure-of-the-desert-tayyib-marshall" aria-label="Captain Zayd – The Lost Treasure of the Desert on IndieFiction">Find Captain Zayd on IndieFiction</a>':'')+'</div></div></article>';
 }
 let filter='All';
 const searchable = s=>s.toLowerCase().replace(/&/g,' and ').replace(/[’‘']/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
