@@ -896,6 +896,9 @@ const books = [
   },
   {
     "id": "kite",
+    "amazonPaperback": "https://www.amazon.com/dp/B0HVYH5KHV",
+    "amazonKindle": "https://www.amazon.com/s?i=digital-text&k=Noor+Qalam+The+Patchwork+Kite+Tayyib+Marshall",
+    "amazonNote": "Paperback and Kindle editions published on Amazon.",
     "title": "The Patchwork Kite",
     "series": "Noor & Qalam · Storybook 3",
     "desc": "Qalam promised Tula the first turn with her kite. Then the wind picks up. Will Qalam keep his promise? Find out in this adventure.",
@@ -919,6 +922,7 @@ const books = [
   },
   {
     "id": "kite-activity",
+    "amazonNote": "PDF available now. Amazon paperback availability has not yet been confirmed.",
     "title": "The Patchwork Kite: Colouring & Activity Book",
     "series": "Noor & Qalam · Activities 3",
     "desc": "Can you help a kite find its tail? Navigate a meadow maze, join the dots and colour your way through the adventure. Start exploring today.",
@@ -938,6 +942,7 @@ const books = [
   },
   {
     "id": "seed",
+    "amazonNote": "Paperback and Kindle editions submitted to Amazon — awaiting release.",
     "title": "The Little Seed of Sabr",
     "series": "Noor & Qalam · Storybook 4",
     "desc": "Can a sunflower grow before lunch? Qalam is about to discover why good things take time. Plant the seed of patience with a story today.",
@@ -958,6 +963,7 @@ const books = [
   },
   {
     "id": "seed-activity",
+    "amazonNote": "Paperback submitted to Amazon — awaiting release.",
     "title": "The Little Seed of Sabr: Colouring & Activity Book",
     "series": "Noor & Qalam · Activities 4",
     "desc": "What does patience look like in your own garden? Design a flower pot, find hidden words and draw ways to practise sabr. Begin your creative adventure.",
@@ -1264,6 +1270,7 @@ function artwork(b,thumb=false) {
 }
 function links(b) {
   const row=(href,format,cents,store)=>'<a class="purchase retailer-'+store.toLowerCase()+'" aria-label="'+escapeText(b.title+' — '+format+' on '+store+', USD '+(cents/100).toFixed(2))+'" href="'+href+'"><span class="retailer-name" aria-hidden="true">'+escapeText(store)+'</span><span class="purchase-format">'+escapeText(format)+'</span><strong>'+price(cents)+'</strong>'+arrow+'</a>';
+  const amazon=(href,format)=>'<a class="purchase retailer-amazon" aria-label="'+escapeText(b.title+' — '+format+' on Amazon')+'" href="'+escapeText(href)+'"><span class="retailer-name" aria-hidden="true">Amazon</span><span class="purchase-format">'+escapeText(format)+'</span><strong>View</strong>'+arrow+'</a>';
   if (!b.url) return '';
   return '<div class="offers">'+
     row(b.url,b.includes?'Buy bundle':'Buy PDF',b.cents,'Gumroad')+
@@ -1271,6 +1278,9 @@ function links(b) {
     (b.lulu?row(b.lulu,'Lulu story + activity paperback',999,'Lulu'):'')+
     (b.k?row('https://www.amazon.com/dp/'+b.kindle,'Kindle',b.k,'Amazon'):'')+
     (b.ektab?row(b.ektab,'eBook',b.ek,'eKtab'):'')+
+    (b.amazonPaperback?amazon(b.amazonPaperback,'Paperback'):'')+
+    (b.amazonKindle?amazon(b.amazonKindle,'Find Kindle edition'):'')+
+    (b.amazonNote?'<div class="stores">'+escapeText(b.amazonNote)+'</div>':'')+
     '<div class="stores">'+(b.pb?'PDF on Gumroad · Paperback and Kindle on Amazon'+(b.lulu?' · Combined edition on Lulu':'')+(b.ektab?' · eBook on eKtab':''):'Digital download on Gumroad')+'</div></div>';
 }
 function card(b) {
