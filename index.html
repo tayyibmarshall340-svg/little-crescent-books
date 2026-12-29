@@ -1170,6 +1170,21 @@ const books = [
     ]
   },
   {
+    "id": "four-storybooks",
+    "title": "Noor & Qalam: Complete Four-Storybook Collection",
+    "series": "Digital collection · Four storybook PDFs",
+    "desc": "Read all four illustrated Noor & Qalam adventures about kindness, gratitude, honesty and patience. The storybook collection contains four PDFs; colouring and activity books are sold separately.",
+    "status": "Available",
+    "url": "https://tayyib7.gumroad.com/l/uywnx",
+    "cents": 1409,
+    "includes": [
+      "lantern",
+      "garden",
+      "kite",
+      "seed"
+    ]
+  },
+  {
     "id": "collection",
     "title": "Noor & Qalam: Complete Eight-Book Collection",
     "series": "Digital collection · Eight PDFs",
@@ -1334,7 +1349,7 @@ const requestedCategory=new URLSearchParams(location.search).get('category')||'a
 if([...categorySelect.options].some(o=>o.value===requestedCategory))categorySelect.value=requestedCategory;
 function inCategory(b,category){
   switch(category){
-    case 'noor':return ['lantern','colour','garden','garden-activity','kite','kite-activity','seed','seed-activity','lantern-set','garden-set','kite-set','seed-set','collection','future-noor'].includes(b.id);
+    case 'noor':return ['lantern','colour','garden','garden-activity','kite','kite-activity','seed','seed-activity','lantern-set','garden-set','kite-set','seed-set','four-storybooks','collection','future-noor'].includes(b.id);
     case 'activities':return ['colour','garden-activity','kite-activity','seed-activity','first'].includes(b.id);
     case 'adventure':return ['zayd','future-zayd'].includes(b.id);
     case 'fiction':return ['author','station','door','author-set','thousand-forms-part-i','thousand-forms-part-ii'].includes(b.id);
