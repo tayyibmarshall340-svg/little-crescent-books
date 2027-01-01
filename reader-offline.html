@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Personal reading desk | Little Crescent</title><style>*{box-sizing:border-box}body{max-width:65rem;margin:auto;padding:1.25rem;font:1.1rem/1.65 system-ui,sans-serif;color:#173c35;background:#fffdf6}body[data-theme="white"]{background:white}body[data-theme="dark"]{background:#101b1d;color:#fff}body[data-theme="blue"]{background:#eaf6ff;color:#153548}a{color:#075c51;text-decoration:underline}body[data-theme="dark"] a{color:#99e8d4}section{border:1px solid #8da99b;border-radius:.7rem;padding:1.15rem;margin:1.25rem 0}h1,h2{line-height:1.2}label{display:block;font-weight:600;margin-top:.6rem}button,input,select,textarea{font:inherit;color:inherit;max-width:100%;background:transparent;border:1px solid currentColor;border-radius:.35rem;padding:.5rem;margin:.3rem 0}button{cursor:pointer;font-weight:600}button:disabled{opacity:.55;cursor:default}input[type=checkbox]{width:1.3rem;height:1.3rem;vertical-align:middle}textarea{width:100%;font-size:1.25rem;line-height:1.7;resize:vertical}textarea[data-font=large]{font-size:1.65rem}textarea[data-font=extra]{font-size:2rem}textarea.spaced{letter-spacing:.12em;word-spacing:.20em;line-height:2.2}button:focus-visible,input:focus-visible,a:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #c17c17;outline-offset:3px}[hidden]{display:none!important}footer{margin-top:2rem;font-size:.9rem}p{overflow-wrap:anywhere}select option{color:#173c35;background:white}
+</style></head>
+<body data-mode="offline"><main><h1>Personal reading desk</h1><p>Open a PDF, DRM-free EPUB or plain text file that you are entitled to read. This desk processes selected files on your device; it never uploads them. </p>
+<section><h2>Open a book</h2><label for="book-file">Choose a PDF, EPUB or TXT (up to 20 MB)</label><input id="book-file" type="file" accept=".pdf,.epub,.txt,application/pdf,application/epub+zip,text/plain"><p id="book-status" role="status" aria-live="polite">No book open.</p><p><a id="pdf-link" target="_blank" rel="noopener noreferrer" hidden>Open local PDF in browser</a></p><p id="pdf-note" hidden>PDF viewing depends on your browser. For spoken text, copy accessible text from the PDF into the passage box. Scanned PDFs require OCR.</p>
+<div id="chapters" hidden><label for="chapter">Chapter</label><select id="chapter"></select><p><button type="button" id="prev">Previous chapter</button> <button type="button" id="next">Next chapter</button></p></div><label for="passage">Reading passage (editable; paste your own text)</label><textarea id="passage" rows="12" maxlength="600000" dir="auto"></textarea></section>
+<section><h2>Reading and accessibility</h2><label for="font">Text size</label><select id="font"><option value="regular">Normal</option><option value="large">Large</option><option value="extra">Extra large</option></select><label for="theme">Reading theme</label><select id="theme"><option value="cream">Cream</option><option value="white">White</option><option value="dark">High contrast dark</option><option value="blue">Soft blue</option></select><label><input type="checkbox" id="spacing"> Wider line and letter spacing</label><label for="language">Read-aloud language</label><select id="language"><option value="en-ZA">English (South Africa)</option><option value="af-ZA">Afrikaans</option><option value="xh-ZA">isiXhosa</option><option value="zu-ZA">isiZulu</option><option value="st-ZA">Sesotho</option><option value="nso-ZA">Sepedi</option><option value="tn-ZA">Setswana</option><option value="ss-ZA">siSwati</option><option value="ts-ZA">itsonga</option><option value="ve-ZA">Tshivenda</option><option value="nr-ZA">isiNdebele</option><option value="ar">Arabic</option><option value="fr">French</option><option value="es">Spanish</option><option value="pt">Portuguese</option><option value="hi">Hindi</option><option value="ur">Urdu</option><option value="sw">Kiswahili</option><option value="zh">Mandarin Chinese</option></select><label for="voice">Installed local voice</label><select id="voice"><option value="">Automatic local voice</option></select><label for="rate">Speech speed</label><select id="rate"><option value=".65">Slow</option><option value=".85" selected>Gentle</option><option value="1">Normal</option><option value="1.2">Fast</option></select><p><button type="button" id="speak">Read passage or selection</button> <button type="button" id="stop">Stop</button> <button type="button" id="repeat">Repeat last passage</button></p><p id="speech-status" role="status"></p><p>Only installed local speech voices are used. Voice availability varies; changing the language does not translate text.</p></section>
+<section><h2>Keep your place</h2><p>Export a small bookmark file and reopen it after selecting the same EPUB or text file. The bookmark contains a file fingerprint, chapter number and text position, not the book or your notes. No online account is required.</p><p><button id="bookmark" type="button" disabled>Export bookmark</button> <label for="bookmark-file">Import bookmark for the open book</label><input id="bookmark-file" type="file" accept=".json,application/json" disabled></p><p id="bookmark-status" role="status"></p><button type="button" id="clear">Close book and clear session</button></section>
+<section><h2>Offline use</h2><p>Download the standalone desk to use with local books, without an account or an internet connection. Local device voices and compatible browsers are still required. The external library needs internet.</p><p>This is the downloadable offline edition.</p></section>
+</main><footer>Little Crescent Access™ · Personal reading tools</footer><script>'use strict';
+// Read bounded ZIP entries, never execute EPUB content or resolve remote resources.
+const MAX_FILE=20*1024*1024,MAX_ENTRY=5*1024*1024,MAX_TOTAL=40*1024*1024,MAX_TEXT=600000;
+const $=id=>document.getElementById(id);
+function fail(message){throw new Error(message);}
+function pathKey(base,ref){
+  let decoded;try{decoded=decodeURIComponent(ref.split(/[?#]/)[0]);}catch(_){fail('Invalid chapter path.');}
+  if(!decoded||decoded.startsWith('/')||decoded.includes('\\')||decoded.includes(':')||decoded.includes('\0'))fail('Unsafe chapter path.');
+  const out=base?base.split('/').filter(Boolean):[];
+  for(const item of decoded.split('/')){if(!item||item==='.')continue;if(item==='..'){if(!out.length)fail('Unsafe chapter path.');out.pop();}else out.push(item);}
+  return out.join('/');
+}
+function xml(text){
+  if(/<!DOCTYPE|<!ENTITY/i.test(text))fail('Unsupported XML declaration.');
+  const doc=new DOMParser().parseFromString(text,'application/xml');
+  if(doc.getElementsByTagName('parsererror').length)fail('Invalid EPUB XML.');
+  return doc;
+}
+function tags(doc,name){return Array.from(doc.getElementsByTagNameNS('*',name));}
+async function boundedInflate(data,expected){
+  if(typeof DecompressionStream==='undefined')fail('This browser does not support compressed EPUBs. Try an updated browser.');
+  const reader=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const result=new Uint8Array(expected);let n=0;
+  try{while(true){const {done,value}=await reader.read();if(done)break;if(n+value.length>expected){await reader.cancel();fail('Compressed entry exceeds its declared size.');}result.set(value,n);n+=value.length;}}
+  finally{reader.releaseLock();}
+  if(n!==expected)fail('Damaged compressed entry.');return result;
+}
+function zipEntries(buffer){
+  const bytes=new Uint8Array(buffer),view=new DataView(buffer),len=bytes.length;
+  if(len<22||len>MAX_FILE)fail('Invalid or oversized EPUB.');
+  const u16=p=>view.getUint16(p,true),u32=p=>view.getUint32(p,true);
+  let end=-1;for(let i=len-22;i>=Math.max(0,len-65557);i--){if(u32(i)===0x06054b50&&i+22+u16(i+20)===len){end=i;break;}}
+  if(end<0||u16(end+4)!==0||u16(end+6)!==0||u16(end+8)!==u16(end+10))fail('Unsupported ZIP archive.');
+  const count=u16(end+10),size=u32(end+12),offset=u32(end+16);
+  if(count>3000||offset+size>end)fail('EPUB directory is oversized or invalid.');
+  let p=offset,total=0;const entries=new Map(),decoder=new TextDecoder('utf-8',{fatal:true});
+  for(let i=0;i<count;i++){
+    if(p+46>offset+size||u32(p)!==0x02014b50)fail('Invalid EPUB entry.');
+    const flags=u16(p+8),method=u16(p+10),packed=u32(p+20),plain=u32(p+24),nameLen=u16(p+28),extra=u16(p+30),comment=u16(p+32),local=u32(p+42);
+    if(p+46+nameLen+extra+comment>offset+size)fail('Invalid EPUB directory bounds.');
+    const name=decoder.decode(bytes.subarray(p+46,p+46+nameLen));
+    p+=46+nameLen+extra+comment;
+    if(name.endsWith('/'))continue;
+    if(flags&1)fail('Encrypted or DRM-protected EPUBs are not supported.');
+    if(name.startsWith('/')||name.includes('\\')||name.includes(':')||name.split('/').some(x=>x==='..'||x==='.')||name.includes('\0')||entries.has(name))fail('Unsafe or duplicate EPUB entry.');
+    total+=plain;
+    if(total>MAX_TOTAL||local+30>offset||u32(local)!==0x04034b50)fail('EPUB expanded size or entry exceeds safety limits.');
+    const start=local+30+u16(local+26)+u16(local+28);
+    if(start+packed>offset||start<local+30)fail('Invalid EPUB data bounds.');
+    entries.set(name,{method,plain,packed,start});
+  }
+  return {has:name=>entries.has(name),read:async name=>{
+    const e=entries.get(name);if(!e)fail('An EPUB component is missing.');
+    if(e.plain>MAX_ENTRY)fail('A chapter exceeds the 5 MB safety limit.');
+    const data=bytes.subarray(e.start,e.start+e.packed);
+    if(e.method===0&&e.plain===e.packed)return decoder.decode(data);
+    if(e.method!==8)fail('Unsupported EPUB compression.');
+    return decoder.decode(await boundedInflate(data,e.plain));
+  }};
+}
+function extractText(doc){
+  const body=tags(doc,'body')[0]; if(!body)fail('Chapter has no readable text.');
+  const skip=new Set(['script','style','svg','math','iframe','object','video','audio','head','link']);
+  const block=new Set(['p','div','li','section','article','h1','h2','h3','h4','h5','h6','blockquote','br','tr','dt','dd']);
+  const chunks=[];let size=0;
+  const append=t=>{size+=t.length;if(size>MAX_TEXT)fail('Chapter text exceeds the reading limit.');chunks.push(t);};
+  const stack=[{node:body,closing:false}];
+  while(stack.length){const {node,closing}=stack.pop();if(node.nodeType===3){append(node.nodeValue);continue;}if(node.nodeType!==1)continue;const name=node.localName.toLowerCase();if(skip.has(name)||node.hasAttribute('hidden')||node.getAttribute('aria-hidden')==='true')continue;if(closing){if(block.has(name))append('\n');continue;}if(block.has(name))append('\n');if(name==='img'){const alt=node.getAttribute('alt');if(alt)append(' [Image: '+alt+'] ');continue;}stack.push({node,closing:true});for(let i=node.childNodes.length-1;i>=0;i--)stack.push({node:node.childNodes[i],closing:false});}
+  return chunks.join('').replace(/[ \t]+/g,' ').replace(/\n[ \t]+/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+async function openEpub(buffer){
+  const zip=zipEntries(buffer);
+  if(zip.has('META-INF/encryption.xml'))fail('Encrypted or font-obfuscated EPUBs are not supported.');
+  if((await zip.read('mimetype')).trim()!=='application/epub+zip')fail('Not a recognized EPUB book.');
+  const root=tags(xml(await zip.read('META-INF/container.xml')),'rootfile').find(x=>x.getAttribute('full-path'));
+  if(!root)fail('Missing EPUB package.');
+  const packagePath=pathKey('',root.getAttribute('full-path')),base=packagePath.split('/').slice(0,-1).join('/');
+  const opf=xml(await zip.read(packagePath)),manifest=new Map();
+  for(const item of tags(opf,'item')){
+    const id=item.getAttribute('id'),href=item.getAttribute('href'),type=item.getAttribute('media-type');
+    if(id&&href&&['application/xhtml+xml','text/html'].includes(type))manifest.set(id,pathKey(base,href));
+  }
+  const spine=tags(opf,'itemref').filter(n=>n.getAttribute('linear')!=='no').map(n=>manifest.get(n.getAttribute('idref'))).filter(Boolean);
+  if(!spine.length||spine.length>500)fail('No readable chapter list or too many chapters.');
+  return {spine,chapter:async i=>extractText(xml(await zip.read(spine[i])))};
+}
+let epub=null,index=0,objectURL=null,hash='',generation=0,lastSpeech='',speechEpoch=0;
+function stop(){speechEpoch++;if('speechSynthesis'in window)speechSynthesis.cancel();}
+function clearBook(){generation++;stop();epub=null;index=0;hash='';lastSpeech='';if(objectURL)URL.revokeObjectURL(objectURL);objectURL=null;$('pdf-link').removeAttribute('href');$('pdf-link').hidden=true;$('pdf-note').hidden=true;$('chapters').hidden=true;$('chapter').replaceChildren();$('passage').value='';$('bookmark').disabled=true;$('bookmark-file').disabled=true;$('bookmark-file').value='';$('bookmark-status').textContent='';$('speech-status').textContent='';}
+async function showChapter(i,epoch=generation){const book=epub;if(!book||i<0||i>=book.spine.length)return;stop();$('book-status').textContent='Opening chapter…';try{const text=await book.chapter(i);if(epoch!==generation||book!==epub)return;index=i;$('chapter').value=String(i);$('passage').value=text;$('passage').scrollTop=0;$('passage').setSelectionRange(0,0);$('prev').disabled=i===0;$('next').disabled=i===book.spine.length-1;$('book-status').textContent='Chapter '+(i+1)+' of '+book.spine.length+(text?' — ready to read.':' — no readable text.');}catch(e){if(epoch===generation)$('book-status').textContent=e.message;}}
+async function fingerprint(buffer){if(!globalThis.crypto?.subtle)return '';const digest=await crypto.subtle.digest('SHA-256',buffer);return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');}
+$('book-file').addEventListener('change',async()=>{clearBook();const id=generation,file=$('book-file').files[0];if(!file){$('book-status').textContent='No book open.';return;}try{if(file.size>MAX_FILE)fail('Choose a file under 20 MB.');$('book-status').textContent='Reading locally…';const bytes=await file.arrayBuffer();if(id!==generation)return;
+  if(/\.pdf$/i.test(file.name)){if(new TextDecoder().decode(new Uint8Array(bytes,0,Math.min(5,bytes.byteLength)))!=='%PDF-')fail('Not a valid PDF.');objectURL=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));$('pdf-link').href=objectURL;$('pdf-link').hidden=false;$('pdf-note').hidden=false;$('book-status').textContent='PDF ready to open locally.';return;}
+  if(/\.epub$/i.test(file.name)){const book=await openEpub(bytes);if(id!==generation)return;epub=book;book.spine.forEach((_,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent='Chapter '+(i+1);$('chapter').append(option);});$('chapters').hidden=false;await showChapter(0,id);}
+  else if(/\.txt$/i.test(file.name)){const value=new TextDecoder('utf-8').decode(bytes);if(value.length>MAX_TEXT)fail('Text is too long. Split it into smaller files.');$('passage').value=value;$('book-status').textContent='Text ready to read.';}
+  else fail('Choose a PDF, EPUB or TXT file.');
+  const key=await fingerprint(bytes);if(id!==generation)return;hash=key;$('bookmark').disabled=!hash;$('bookmark-file').disabled=!hash;if(!hash)$('bookmark-status').textContent='Bookmark fingerprinting is unavailable in this browser.';
+}catch(e){if(id===generation){clearBook();$('book-status').textContent=e.message||'Unable to open this file.';}}});
+$('chapter').onchange=()=>showChapter(Number($('chapter').value),++generation);$('prev').onclick=()=>showChapter(index-1,++generation);$('next').onclick=()=>showChapter(index+1,++generation);
+$('font').onchange=()=>$('passage').dataset.font=$('font').value;$('theme').onchange=()=>document.body.dataset.theme=$('theme').value;$('spacing').onchange=()=>$('passage').classList.toggle('spaced',$('spacing').checked);
+function localVoices(){if(!('speechSynthesis'in window))return [];const lang=$('language').value.toLowerCase().split('-')[0];return speechSynthesis.getVoices().filter(v=>v.localService&&v.lang.toLowerCase().split('-')[0]===lang);}
+function refreshVoices(){const select=$('voice'),old=select.value;select.replaceChildren(new Option('Automatic local voice',''));localVoices().forEach(v=>select.append(new Option(v.name+' ('+v.lang+')',v.voiceURI)));if([...select.options].some(o=>o.value===old))select.value=old;}
+$('language').onchange=refreshVoices;if('speechSynthesis'in window){speechSynthesis.addEventListener('voiceschanged',refreshVoices);refreshVoices();}
+function speak(text){stop();if(!text.trim())return;const voices=localVoices(),choice=voices.find(v=>v.voiceURI===$('voice').value)||voices.find(v=>v.lang.toLowerCase()===$('language').value.toLowerCase())||voices[0];if(!choice){$('speech-status').textContent='No installed local voice for this language. Install one in your device settings.';return;}lastSpeech=text;const epoch=speechEpoch;let pos=0;const status=$('speech-status');function chunk(){if(epoch!==speechEpoch)return;if(pos>=text.length){status.textContent='Finished reading.';return;}let end=Math.min(pos+300,text.length);if(end<text.length){const space=text.lastIndexOf(' ',end);if(space>pos+80)end=space+1;}const utterance=new SpeechSynthesisUtterance(text.slice(pos,end));utterance.voice=choice;utterance.lang=choice.lang;utterance.rate=Number($('rate').value);utterance.onend=()=>{pos=end;chunk();};utterance.onerror=()=>{if(epoch===speechEpoch)status.textContent='Speech interrupted. Try another installed voice.';};status.textContent='Reading locally…';speechSynthesis.speak(utterance);}chunk();}
+$('speak').onclick=()=>{const t=$('passage');speak(t.value.slice(t.selectionStart,t.selectionEnd)||t.value);};$('stop').onclick=()=>{stop();$('speech-status').textContent='Stopped.';};$('repeat').onclick=()=>speak(lastSpeech);
+$('bookmark').onclick=()=>{if(!hash)return;const data={version:1,file:hash,chapter:index,position:$('passage').selectionStart};const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='little-crescent-bookmark.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('bookmark-status').textContent='Bookmark exported.';};
+$('bookmark-file').onchange=async()=>{try{const file=$('bookmark-file').files[0];if(!file||file.size>1024)fail('Invalid bookmark file.');const data=JSON.parse(await file.text());if(data.version!==1||data.file!==hash||!hash||!Number.isInteger(data.chapter)||data.chapter<0||data.chapter>=(epub?epub.spine.length:1)||!Number.isInteger(data.position)||data.position<0||data.position>MAX_TEXT)fail('Bookmark does not match the open book.');if(epub)await showChapter(data.chapter,++generation);$('passage').focus();const pos=Math.min(data.position,$('passage').value.length);$('passage').setSelectionRange(pos,pos);$('bookmark-status').textContent='Bookmark restored.';}catch(e){$('bookmark-status').textContent=e.message||'Invalid bookmark.';}finally{$('bookmark-file').value='';}};
+$('clear').onclick=()=>{clearBook();$('book-file').value='';$('book-status').textContent='Book and reading session cleared.';};
+window.addEventListener('pagehide',()=>{stop();if(objectURL)URL.revokeObjectURL(objectURL);});
+</script></body></html>
